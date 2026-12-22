@@ -13,13 +13,7 @@ def get_data():
     historical_data = historical_data['Close']
     historical_data = historical_data / 100
 
-    r_0 = ticker_object.history(start = date.today()) #Yield rate of today.
-    while r_0.empty: #If there is no data today, get the most recent data that exists.
-        delta = 1
-        r_0 = ticker_object.history(start = date.today() - timedelta(days = delta))
-        delta += 1
-    r_0 = r_0['Close']
-    r_0 = r_0 / 100
+    r_0 = historical_data.iloc[len(historical_data) - 1] #Gets the most recent rate
 
     return r_0, historical_data
 
@@ -41,11 +35,16 @@ def regress_yields(r_series, dt):
 def get_future_yields(r_0, dt, a, b, sigma):
     num_steps = 252 #Number of steps (in days) we are modeling into the future. 252 days = 1 trading year. Make it configurable.
     num_paths = 10000 #Number of different simultaneous potential paths modeled. Make it configurable.
-    deltaW = np.random.normal(0, math.sqrt(dt), size = (num_steps, num_paths)) #Creates the random walk
+
+    rng = np.random.default_rng(42) #Specified the seed to have reproducible results
+    deltaW = rng.normal(0, math.sqrt(dt), size = (num_steps, num_paths)) #Creates the random walk
+
     r = np.zeros((num_steps + 1, num_paths))
     r[0] = r_0
+
     for t in range(num_steps):
         r[t + 1] = r[t] + a * (b - r[t]) * dt + sigma * deltaW[t]
+
     return r
 
 if __name__ == '__main__':
@@ -66,26 +65,9 @@ if __name__ == '__main__':
 # TODO:
 # Assume market price of risk lambda = 0; P = Q
 # Understand the goal: predicting future interest rates for zero coupon bond,Bond Option, and Swaption, valuations and interest rate futures.
-
+# Create a function for visualizations
 # High level application functionality:
 #       Get the required variables from an online source, and understand how far back should the model look for the variables.
 #       Input the required future timeframe for modelling
 #       Model the interest rates
 #       Apply the interest rate model to the asset to get a fair price
-#
-# Application Vasicek calculation:
-#
-#
-#
-#
-# Apply the future_yields to zero-coupon bond pricing
-
-# TODO:
-# # Assume market price of risk lambda = 0; P = Q
-# # Understand the goal: predicting future interest rates for zero coupon bond,Bond Option, and Swaption, valuations and interest rate futures.
-# # High level application functionality:
-# #       Get the required variables from an online source, and understand how far back should the model look for the variables. Use daily yields.
-# #       Input the required future timeframe for modelling
-# #       Model the interest rates
-# #       Apply the interest rate model to the asset to get a fair price
-# #
